@@ -1,0 +1,366 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'cheamsela168@gmail.com' ||
+        request.auth.token.email == 'cheamsela.169@gmail.com'
+      );
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        isBootstrappedAdmin() ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+        'uid',
+        'displayName',
+        'bestWpm',
+        'totalSessions',
+        'arcadeHighScore',
+        'createdAt',
+        'lastActiveAt'
+      ]) &&
+      data.keys().hasOnly([
+        'uid',
+        'displayName',
+        'schoolName',
+        'gender',
+        'phoneNumber',
+        'photoUrl',
+        'bestWpm',
+        'avgAccuracy',
+        'completedLessons',
+        'totalSessions',
+        'arcadeHighScore',
+        'uiLanguage',
+        'createdAt',
+        'lastActiveAt'
+      ]) &&
+      data.uid is string &&
+      isValidId(data.uid) &&
+      data.uid == userId &&
+      data.displayName is string &&
+      data.displayName.size() >= 1 &&
+      data.displayName.size() <= 100 &&
+      (!('schoolName' in data) || (data.schoolName is string && data.schoolName.size() <= 120)) &&
+      (!('gender' in data) || (data.gender is string && data.gender.size() <= 10 && (data.gender == '' || data.gender == 'male' || data.gender == 'female'))) &&
+      (!('phoneNumber' in data) || (data.phoneNumber is string && data.phoneNumber.size() <= 25 && (data.phoneNumber.size() == 0 || (data.phoneNumber.size() >= 7 && data.phoneNumber.matches('^[0-9+\\-\\s()]+$'))))) &&
+      (!('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 512)) &&
+      data.bestWpm is int &&
+      data.bestWpm >= 0 &&
+      data.bestWpm <= 400 &&
+      (!('avgAccuracy' in data) || (data.avgAccuracy is int && data.avgAccuracy >= 0 && data.avgAccuracy <= 100)) &&
+      (!('completedLessons' in data) || (data.completedLessons is int && data.completedLessons >= 0 && data.completedLessons <= 500)) &&
+      data.totalSessions is int &&
+      data.totalSessions >= 0 &&
+      data.totalSessions <= 1000000 &&
+      data.arcadeHighScore is int &&
+      data.arcadeHighScore >= 0 &&
+      data.arcadeHighScore <= 100000000 &&
+      (!('uiLanguage' in data) || (data.uiLanguage is string && data.uiLanguage.size() == 2 && (data.uiLanguage == 'km' || data.uiLanguage == 'en'))) &&
+      data.createdAt is timestamp &&
+      data.lastActiveAt is timestamp;
+    }
+
+    function isValidPrivateInfo(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'emailVerified', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'emailVerified', 'updatedAt']) &&
+        data.uid is string &&
+        isValidId(data.uid) &&
+        data.uid == userId &&
+        data.email is string &&
+        data.email.size() >= 3 &&
+        data.email.size() <= 254 &&
+        data.emailVerified is bool &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAdminGrant(data, userId) {
+      return data.keys().hasAll(['uid', 'grantedBy', 'createdAt']) &&
+        data.keys().hasOnly(['uid', 'grantedBy', 'createdAt']) &&
+        data.uid is string &&
+        isValidId(data.uid) &&
+        data.uid == userId &&
+        data.grantedBy is string &&
+        isValidId(data.grantedBy) &&
+        data.grantedBy == request.auth.uid &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidLearnerProfile(data, learnerId) {
+      return data.keys().hasAll([
+        'learnerId',
+        'displayName',
+        'bestWpm',
+        'totalSessions',
+        'arcadeHighScore',
+        'createdAt',
+        'lastActiveAt'
+      ]) &&
+      data.keys().hasOnly([
+        'learnerId',
+        'displayName',
+        'schoolName',
+        'gender',
+        'phoneNumber',
+        'bestWpm',
+        'avgAccuracy',
+        'completedLessons',
+        'totalSessions',
+        'arcadeHighScore',
+        'uiLanguage',
+        'createdAt',
+        'lastActiveAt'
+      ]) &&
+      data.learnerId is string &&
+      isValidId(data.learnerId) &&
+      data.learnerId == learnerId &&
+      data.displayName is string &&
+      data.displayName.size() >= 1 &&
+      data.displayName.size() <= 100 &&
+      (!('schoolName' in data) || (data.schoolName is string && data.schoolName.size() <= 120)) &&
+      (!('gender' in data) || (data.gender is string && data.gender.size() <= 10 && (data.gender == '' || data.gender == 'male' || data.gender == 'female'))) &&
+      (!('phoneNumber' in data) || (data.phoneNumber is string && data.phoneNumber.size() <= 25 && (data.phoneNumber.size() == 0 || (data.phoneNumber.size() >= 7 && data.phoneNumber.matches('^[0-9+\\-\\s()]+$'))))) &&
+      data.bestWpm is int &&
+      data.bestWpm >= 0 &&
+      data.bestWpm <= 400 &&
+      (!('avgAccuracy' in data) || (data.avgAccuracy is int && data.avgAccuracy >= 0 && data.avgAccuracy <= 100)) &&
+      (!('completedLessons' in data) || (data.completedLessons is int && data.completedLessons >= 0 && data.completedLessons <= 500)) &&
+      data.totalSessions is int &&
+      data.totalSessions >= 0 &&
+      data.totalSessions <= 1000000 &&
+      data.arcadeHighScore is int &&
+      data.arcadeHighScore >= 0 &&
+      data.arcadeHighScore <= 100000000 &&
+      (!('uiLanguage' in data) || (data.uiLanguage is string && data.uiLanguage.size() == 2 && (data.uiLanguage == 'km' || data.uiLanguage == 'en'))) &&
+      data.createdAt is timestamp &&
+      data.lastActiveAt is timestamp;
+    }
+
+    match /users/{userId} {
+      // Single-doc get allowed for owner or admin; collection listing/counting strictly restricted to system admins
+      allow get: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isVerifiedUser() &&
+        isValidId(userId) &&
+        isOwner(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().createdAt == request.time &&
+        incoming().lastActiveAt == request.time;
+
+      allow update: if isVerifiedUser() &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().lastActiveAt == request.time && (
+          isAdmin() || (
+            isOwner(userId) &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'displayName',
+              'schoolName',
+              'gender',
+              'phoneNumber',
+              'photoUrl',
+              'bestWpm',
+              'avgAccuracy',
+              'completedLessons',
+              'totalSessions',
+              'arcadeHighScore',
+              'uiLanguage',
+              'lastActiveAt'
+            ])
+          )
+        );
+
+      allow delete: if isAdmin() && isValidId(userId);
+
+      // Isolated PII subcollection (`info` document stores email)
+      match /private/{docId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(docId) && docId == 'info' && (isOwner(userId) || isAdmin());
+        allow list: if false;
+
+        allow create: if isVerifiedUser() &&
+          isValidId(userId) &&
+          isValidId(docId) &&
+          docId == 'info' &&
+          isOwner(userId) &&
+          isValidPrivateInfo(incoming(), userId) &&
+          incoming().email == request.auth.token.email &&
+          incoming().emailVerified == request.auth.token.email_verified &&
+          incoming().updatedAt == request.time;
+
+        allow update: if isVerifiedUser() &&
+          isValidId(userId) &&
+          isValidId(docId) &&
+          docId == 'info' &&
+          isOwner(userId) &&
+          isValidPrivateInfo(incoming(), userId) &&
+          incoming().uid == existing().uid &&
+          incoming().email == request.auth.token.email &&
+          incoming().emailVerified == request.auth.token.email_verified &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['email', 'emailVerified', 'updatedAt']);
+
+        allow delete: if isAdmin() && isValidId(userId) && isValidId(docId);
+      }
+    }
+
+    match /admins/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isAdmin() &&
+        isValidId(userId) &&
+        isValidAdminGrant(incoming(), userId) &&
+        incoming().createdAt == request.time;
+
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(userId) && userId != request.auth.uid;
+    }
+
+    match /learners/{learnerId} {
+      // Strictly admin-only for reading/counting/listing; learners register directly without Gmail with strict schema & timestamp checks
+      allow get: if isAdmin() && isValidId(learnerId);
+      allow list: if isAdmin();
+
+      allow create: if isValidId(learnerId) &&
+        isValidLearnerProfile(incoming(), learnerId) &&
+        incoming().createdAt == request.time &&
+        incoming().lastActiveAt == request.time;
+
+      allow update: if isValidId(learnerId) &&
+        isValidLearnerProfile(incoming(), learnerId) &&
+        incoming().learnerId == existing().learnerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().lastActiveAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName',
+          'schoolName',
+          'gender',
+          'phoneNumber',
+          'bestWpm',
+          'avgAccuracy',
+          'completedLessons',
+          'totalSessions',
+          'arcadeHighScore',
+          'uiLanguage',
+          'lastActiveAt'
+        ]);
+
+      allow delete: if isAdmin() && isValidId(learnerId);
+    }
+
+    function isValidLeaderboardEntry(data, entryId) {
+      return data.keys().hasAll([
+        'entryId',
+        'displayName',
+        'source',
+        'bestWpm',
+        'avgAccuracy',
+        'completedLessons',
+        'totalSessions',
+        'arcadeHighScore',
+        'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'entryId',
+        'displayName',
+        'schoolName',
+        'source',
+        'bestWpm',
+        'avgAccuracy',
+        'completedLessons',
+        'totalSessions',
+        'arcadeHighScore',
+        'updatedAt'
+      ]) &&
+      data.entryId is string &&
+      isValidId(data.entryId) &&
+      data.entryId == entryId &&
+      data.displayName is string &&
+      data.displayName.size() >= 1 &&
+      data.displayName.size() <= 100 &&
+      (!('schoolName' in data) || (data.schoolName is string && data.schoolName.size() <= 120)) &&
+      data.source is string &&
+      (data.source == 'google' || data.source == 'direct') &&
+      data.bestWpm is int &&
+      data.bestWpm >= 0 &&
+      data.bestWpm <= 400 &&
+      data.avgAccuracy is int &&
+      data.avgAccuracy >= 0 &&
+      data.avgAccuracy <= 100 &&
+      data.completedLessons is int &&
+      data.completedLessons >= 0 &&
+      data.completedLessons <= 500 &&
+      data.totalSessions is int &&
+      data.totalSessions >= 0 &&
+      data.totalSessions <= 1000000 &&
+      data.arcadeHighScore is int &&
+      data.arcadeHighScore >= 0 &&
+      data.arcadeHighScore <= 100000000 &&
+      data.updatedAt is timestamp;
+    }
+
+    match /leaderboard/{entryId} {
+      // PII-free public ranking projection (no phone numbers, emails, or gender).
+      allow get: if isValidId(entryId);
+      allow list: if request.query.limit != null && request.query.limit <= 200;
+
+      allow create: if isValidId(entryId) &&
+        isValidLeaderboardEntry(incoming(), entryId) &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (incoming().source == 'google' && isVerifiedUser() && entryId == request.auth.uid) ||
+          (incoming().source == 'direct' && entryId.matches('^lrn_[a-zA-Z0-9_\\-]+$'))
+        );
+
+      allow update: if isValidId(entryId) &&
+        isValidLeaderboardEntry(incoming(), entryId) &&
+        incoming().entryId == existing().entryId &&
+        incoming().source == existing().source &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (existing().source == 'google' && isVerifiedUser() && entryId == request.auth.uid) ||
+          (existing().source == 'direct' && entryId.matches('^lrn_[a-zA-Z0-9_\\-]+$'))
+        );
+
+      allow delete: if isAdmin() && isValidId(entryId);
+    }
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "name": "Sela Typing",
+  "description": "Interactive Khmer Unicode typing practice studio with real-time grapheme cluster feedback, NiDA virtual keyboard guidance, and speed and accuracy analytics for students.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

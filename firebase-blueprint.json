@@ -1,0 +1,308 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Registered learner profile and typing progress metrics tracked for the system administrator.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Authentication UID matching the document ID.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Learner display name.",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "schoolName": {
+          "type": "string",
+          "description": "Optional school or organization name.",
+          "maxLength": 120
+        },
+        "gender": {
+          "type": "string",
+          "enum": ["male", "female", ""],
+          "description": "Learner gender."
+        },
+        "phoneNumber": {
+          "type": "string",
+          "maxLength": 25,
+          "pattern": "^(|[0-9+\\-\\s()]{7,25})$",
+          "description": "Learner phone number."
+        },
+        "photoUrl": {
+          "type": "string",
+          "description": "Optional profile avatar URL.",
+          "maxLength": 512
+        },
+        "bestWpm": {
+          "type": "integer",
+          "description": "Highest verified typing speed in WPM."
+        },
+        "avgAccuracy": {
+          "type": "integer",
+          "description": "Average typing accuracy percentage (0-100)."
+        },
+        "completedLessons": {
+          "type": "integer",
+          "description": "Number of completed typing lessons."
+        },
+        "totalSessions": {
+          "type": "integer",
+          "description": "Total completed practice and arcade sessions."
+        },
+        "arcadeHighScore": {
+          "type": "integer",
+          "description": "Highest arcade score recorded."
+        },
+        "uiLanguage": {
+          "type": "string",
+          "enum": ["km", "en"],
+          "description": "Preferred interface language."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when user was first registered."
+        },
+        "lastActiveAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of most recent user activity."
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "bestWpm",
+        "totalSessions",
+        "arcadeHighScore",
+        "createdAt",
+        "lastActiveAt"
+      ]
+    },
+    "UserPrivateInfo": {
+      "title": "UserPrivateInfo",
+      "description": "Isolated PII document storing the user's verified email address, readable only by the owner or system administrator.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Owner UID matching parent user document.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Verified email address from Firebase Auth.",
+          "maxLength": 254
+        },
+        "emailVerified": {
+          "type": "boolean",
+          "description": "Whether email is verified by auth provider."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last sync."
+        }
+      },
+      "required": ["uid", "email", "emailVerified", "updatedAt"]
+    },
+    "AdminGrant": {
+      "title": "AdminGrant",
+      "description": "Explicit system administrator grant record keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Granted administrator UID.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "grantedBy": {
+          "type": "string",
+          "description": "UID of administrator who granted access.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when admin grant was issued."
+        }
+      },
+      "required": ["uid", "grantedBy", "createdAt"]
+    },
+    "LearnerProfile": {
+      "title": "LearnerProfile",
+      "description": "Directly registered learner profile (no Gmail/Google account required) synced for administrator analytics.",
+      "type": "object",
+      "properties": {
+        "learnerId": {
+          "type": "string",
+          "description": "Client-generated unique learner ID matching the document ID.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Learner full name.",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "schoolName": {
+          "type": "string",
+          "description": "Optional school, class, or training center name.",
+          "maxLength": 120
+        },
+        "gender": {
+          "type": "string",
+          "enum": ["male", "female", ""],
+          "description": "Learner gender."
+        },
+        "phoneNumber": {
+          "type": "string",
+          "maxLength": 25,
+          "pattern": "^(|[0-9+\\-\\s()]{7,25})$",
+          "description": "Learner phone number."
+        },
+        "bestWpm": {
+          "type": "integer",
+          "description": "Highest verified typing speed in WPM."
+        },
+        "avgAccuracy": {
+          "type": "integer",
+          "description": "Average typing accuracy percentage (0-100)."
+        },
+        "completedLessons": {
+          "type": "integer",
+          "description": "Number of completed typing lessons."
+        },
+        "totalSessions": {
+          "type": "integer",
+          "description": "Total completed typing sessions."
+        },
+        "arcadeHighScore": {
+          "type": "integer",
+          "description": "Highest arcade score recorded."
+        },
+        "uiLanguage": {
+          "type": "string",
+          "enum": ["km", "en"],
+          "description": "Preferred interface language."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when learner registered."
+        },
+        "lastActiveAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of most recent learner activity."
+        }
+      },
+      "required": [
+        "learnerId",
+        "displayName",
+        "bestWpm",
+        "totalSessions",
+        "arcadeHighScore",
+        "createdAt",
+        "lastActiveAt"
+      ]
+    },
+    "CloudLeaderboardEntry": {
+      "title": "CloudLeaderboardEntry",
+      "description": "PII-free public ranking projection storing only display name, optional school, source, and typing performance metrics (no phone, email, or gender).",
+      "type": "object",
+      "properties": {
+        "entryId": {
+          "type": "string",
+          "description": "Matches Firebase Auth UID (google) or learnerId (direct).",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Learner display name shown on ranking board.",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "schoolName": {
+          "type": "string",
+          "description": "Optional school, class, or training center name.",
+          "maxLength": 120
+        },
+        "source": {
+          "type": "string",
+          "enum": ["google", "direct"],
+          "description": "Registration source."
+        },
+        "bestWpm": {
+          "type": "integer",
+          "description": "Highest typing speed in WPM."
+        },
+        "avgAccuracy": {
+          "type": "integer",
+          "description": "Average typing accuracy percentage (0-100)."
+        },
+        "completedLessons": {
+          "type": "integer",
+          "description": "Number of completed typing lessons."
+        },
+        "totalSessions": {
+          "type": "integer",
+          "description": "Total completed practice and arcade sessions."
+        },
+        "arcadeHighScore": {
+          "type": "integer",
+          "description": "Highest arcade score recorded."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of latest leaderboard update."
+        }
+      },
+      "required": [
+        "entryId",
+        "displayName",
+        "source",
+        "bestWpm",
+        "avgAccuracy",
+        "completedLessons",
+        "totalSessions",
+        "arcadeHighScore",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "UserProfile",
+      "description": "Learner profiles and typing metrics; individual get allowed for owner or system admin, collection list/count strictly restricted to system admins."
+    },
+    "/users/{userId}/private/{docId}": {
+      "schema": "UserPrivateInfo",
+      "description": "Isolated PII subcollection (`info` doc) storing verified email strictly for owner or system admin."
+    },
+    "/admins/{userId}": {
+      "schema": "AdminGrant",
+      "description": "System administrator access registry; only existing verified admins can read or manage admin grants."
+    },
+    "/learners/{learnerId}": {
+      "schema": "LearnerProfile",
+      "description": "Direct learner registrations without Gmail/email; reading, listing, and counting strictly restricted to system admins."
+    },
+    "/leaderboard/{entryId}": {
+      "schema": "CloudLeaderboardEntry",
+      "description": "PII-free public student rankings projection for displaying each student's rank without exposing phone numbers or emails."
+    }
+  }
+}
